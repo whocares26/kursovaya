@@ -1,0 +1,43 @@
+
+> activation-coursework@1.0.0 capture
+> node tests/capture.mjs
+
+PNG 01.png
+PNG 02.png
+PNG 38_help.png
+PNG 03.png
+PNG 04.png
+PNG 05.png
+PNG 06.png
+PNG 07.png
+PNG 08.png
+PNG 09.png
+PNG 10.png
+PNG 26.png
+PNG 11.png
+PNG 12.png
+PNG 13.png
+PNG 14.png
+PNG 15.png
+PNG 16.png
+PNG 17.png
+PNG 18.png
+PNG 19.png
+PNG 20.png
+PNG 21.png
+PNG 22.png
+PNG 23.png
+PNG 24.png
+PNG 25.png
+PNG 37.png
+PNG 28.png
+PNG 29.png
+PNG 30.png
+PNG 31.png
+PNG 27.png
+PNG 32.png
+PNG 33.png
+PNG 34.png
+PNG 35.png
+PNG 36.png
+Chromium 160.0.8195.19 2026-12-16T09:31:25.644Z

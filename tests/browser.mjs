@@ -1,0 +1,63 @@
+import {chromium} from 'playwright'
+import assert from 'node:assert/strict'
+import {pathToFileURL} from 'node:url'
+const browser=await chromium.launch()
+try{
+ const page=await browser.newPage({viewport:{width:1440,height:900},locale:'ru-RU'})
+ const errors=[]
+ page.on('pageerror',e=>errors.push(String(e)))
+ page.setDefaultTimeout(4000)
+ const input=k=>page.locator('form:visible [name="'+k+'"]')
+ const fill=async v=>{for(const [k,s] of Object.entries(v))await input(k).fill(s)}
+ const button=name=>page.getByRole('button',{name,exact:true}).click()
+ const submit=()=>page.locator('form:visible .primary').click()
+ const open=n=>page.locator('[data-open="'+n+'"]').click()
+ const nav=n=>page.locator('[data-go="'+n+'"]').click()
+ const ok=()=>button('ОК')
+ const alert=async s=>{await page.locator('.message[open]').getByText(s,{exact:false}).waitFor();await ok()}
+ const login=async(login,password)=>{await fill({login,password});await submit()}
+ await page.goto(pathToFileURL('activation.html').href)
+ await login('analyst1','analysis');await page.locator('h1').waitFor()
+ console.log('PASS standalone')
+ await page.goto('http://127.0.0.1:5173/#/1')
+ await login('analyst1','bad');await alert('Неверный логин')
+ await login('analyst1','analysis')
+ await open(3);await open(5);await fill({code:'REG',name:'Справка'});await submit();await alert('уникальным')
+ await fill({code:'HELP'});await submit();await ok()
+ await open(6);await input('code').selectOption('HELP');assert.equal(await input('name').inputValue(),'Справка')
+ await fill({name:'Открытие справки'});await submit();await ok()
+ await open(7);await fill({code:'v3',date:'2026-11-01',note:'Версия показа'})
+ await page.locator('.order select').last().selectOption('SEARCH');await button('Убрать');await submit();await ok()
+ await open(8);await fill({days:'91'});await submit();await alert('90');await fill({days:'30'});await submit();await ok()
+ await open(4);await page.getByText('Открытие справки').waitFor()
+ await page.locator('.sequence select').selectOption('v3');assert.equal(await page.locator('li').count(),5)
+ console.log('PASS analyst login, validation, steps, version, inactivity')
+ for(const [n,bad,type] of [[10,{days:'0'},17],[11,{count:'-1'},20],[12,{power:'1'},21],[13,{effect:'-1'},22],[14,{repeat:'0'},23],[15,{start:'2026-09-10'},24]]){
+ await nav(9);await open(n)
+ const key=Object.keys(bad)[0],good=await input(key).inputValue()
+ await fill(bad);await submit();await alert('Ошибка');await fill({[key]:good})
+ if(n===10)await input('device').selectOption('Телефон')
+ await submit();await page.waitForURL('**/#/'+type)
+ const select=page.locator('.selector select')
+ await select.selectOption({index:1})
+ assert.equal(await select.evaluate(x=>x.selectedIndex),1)
+ }
+ console.log('PASS six calculation forms, invalid and valid, report switch')
+ await page.goto('http://127.0.0.1:5173/#/29');await alert('Недостаточно прав')
+ await login('admin1','admin123');await ok()
+ await nav(38);await page.keyboard.press('Escape')
+ await open(29);await open(31);await submit();await alert('Ошибка')
+ await fill({name:'Демо'});await submit();await ok()
+ await open(32);await input('key').selectOption({index:2});await submit();await ok()
+ await open(30);assert.ok((await page.locator('tbody tr').last().innerText()).includes('Отозван'))
+ await nav(29);await open(34);await fill({login:'tester',password:'short'});await submit();await alert('Ошибка')
+ await fill({password:'temporary'});await submit();await ok()
+ await open(35);await input('account').selectOption('tester');await submit();await ok()
+ await nav(36);await input('reason').selectOption('DUPLICATE');await submit();assert.equal(await page.locator('tbody tr').count(),3)
+ await fill({from:'2026-10-28'});await submit();assert.equal(await page.locator('tbody tr').count(),1)
+ await button('Выйти из системы');await login('tester','temporary');await alert('заблокирована')
+ await button('Сбросить демоданные');await ok()
+ assert.equal(await page.evaluate(()=>localStorage.getItem('activation.v1')),null)
+ assert.deepEqual(errors,[])
+ console.log('PASS permissions, admin, keys, accounts, filters, blocked login, reset')
+}finally{await browser.close()}

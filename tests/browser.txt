@@ -1,0 +1,4 @@
+PASS standalone
+PASS analyst login, validation, steps, version, inactivity
+PASS six calculation forms, invalid and valid, report switch
+PASS permissions, admin, keys, accounts, filters, blocked login, reset
